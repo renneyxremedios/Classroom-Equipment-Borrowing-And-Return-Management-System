@@ -85,7 +85,6 @@ public sealed partial class MainForm
         var actions = Ui.Bar();
         actions.FlowDirection = FlowDirection.RightToLeft;
         var save = Ui.Button("Save Borrowing");
-        save.Enabled = false;
         var clear = Ui.Button("Clear", true);
         actions.Controls.AddRange([save, clear]);
 
@@ -122,25 +121,21 @@ public sealed partial class MainForm
         if (studentSelect.SelectedIndex < 0 && studentSelect.Items.Count > 0)
             studentSelect.SelectedIndex = 0;
 
-        itemSelect.Items.Clear();
-        foreach (DataRow row in db.AvailableEquipment().Rows)
+        var available = db.AvailableEquipment().AsEnumerable()
+            .Select(row => Equipment.Create((string)row["ID"], (string)row["Name"],
+                (string)row["Category"], (string)row["Notes"]))
+            .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        for (int i = cart.Count - 1; i >= 0; i--)
         {
-            string availableId = row["ID"].ToString() ?? "";
-            bool alreadySelected = false;
-            foreach (Equipment selected in cart)
-            {
-                if (selected.Id == availableId)
-                    alreadySelected = true;
-            }
-
-            if (alreadySelected)
-                continue;
-            itemSelect.Items.Add(Equipment.Create(
-                availableId,
-                row["Name"].ToString() ?? "",
-                row["Category"].ToString() ?? "",
-                row["Notes"].ToString() ?? ""));
+            if (available.Remove(cart[i].Id, out var current))
+                cart[i] = current;
+            else
+                cart.RemoveAt(i);
         }
+
+        itemSelect.Items.Clear();
+        foreach (var item in available.Values)
+            itemSelect.Items.Add(item);
         if (itemSelect.Items.Count > 0) itemSelect.SelectedIndex = 0;
         RedrawCart();
     }

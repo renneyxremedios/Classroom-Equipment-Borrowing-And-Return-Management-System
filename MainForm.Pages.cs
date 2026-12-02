@@ -75,8 +75,6 @@ public sealed partial class MainForm
         var add = Ui.Button("+ Add Equipment");
         var edit = Ui.Button("Edit", true);
         var delete = Ui.Button("Delete", true);
-        edit.Enabled = false;
-        delete.Enabled = false;
         var handling = Ui.Button("Handling Notes", true);
         var refresh = Ui.Button("Refresh", true);
         var bar = Ui.Bar(equipmentSearch, add, edit, delete, handling, refresh);
@@ -180,8 +178,6 @@ public sealed partial class MainForm
         var add = Ui.Button("+ Add Student");
         var edit = Ui.Button("Edit", true);
         var delete = Ui.Button("Delete", true);
-        edit.Enabled = false;
-        delete.Enabled = false;
         var refresh = Ui.Button("Refresh", true);
         var bar = Ui.Bar(studentSearch, add, edit, delete, refresh);
 
@@ -253,7 +249,6 @@ public sealed partial class MainForm
         var page = Ui.Page("Return Item", "Receive borrowed items and make them available again");
         var host = new Panel { Dock = DockStyle.Fill };
         var receive = Ui.Button("Mark Selected as Returned");
-        receive.Enabled = false;
         var refresh = Ui.Button("Refresh", true);
         var bar = Ui.Bar(receive, refresh);
         receive.Click += (_, _) =>

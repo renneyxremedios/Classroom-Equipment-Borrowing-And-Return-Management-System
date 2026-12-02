@@ -8,7 +8,7 @@ public sealed partial class MainForm : Form
     private readonly DemoStore db;
     private readonly Administrator account;
     private readonly TabControl tabs = new() { Dock = DockStyle.Fill };
-    private readonly Label status = new() { Text = "Local session • changes are not saved after closing", Dock = DockStyle.Fill, ForeColor = Ui.Gray };
+    private readonly Label status = new() { Text = "Records saved on this computer", Dock = DockStyle.Fill, ForeColor = Ui.Gray };
 
     // Each page uses its own grid to display the relevant records.
     private readonly DataGridView equipmentGrid = Ui.Grid();
@@ -162,7 +162,7 @@ public sealed partial class MainForm : Form
             LoadBorrowSelectors();
             LoadReturns();
             LoadHistory();
-            status.Text = "Records refreshed • session data only";
+            status.Text = "Records saved on this computer";
         });
     }
 
