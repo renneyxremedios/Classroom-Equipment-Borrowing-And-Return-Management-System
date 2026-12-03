@@ -1,53 +1,36 @@
 # Classroom Equipment Borrowing and Return Management System
 
-Managing classroom equipment, students, and borrowing records.
-
-## Current features
-
-- Main interface with Dashboard, Borrow Item, Return Item, Equipment, Students, and Borrowing History pages.
-- Equipment registration with ID, name, category, and notes.
-- Electronic and non-electronic equipment classes with category-specific handling instructions.
-- Student registration with student ID, name, course, and section.
-- Equipment and student search.
-- Item selection and removal in the borrowing form.
-- Dashboard statistics and borrowing-history tables populated with example records.
-
-## In development
-
-- Administrator account setup and password verification. The current entry screen opens the application without authentication.
-- Equipment and student editing and deletion.
-- Saving borrowing transactions, processing returns, and permanent history.
-- MySQL integration. Current records are stored only in memory and reset when the application closes.
-
-The dashboard and history include illustrative records, not actual transactions. Disabled controls indicate actions that have not yet been implemented.
-
-## Requirements
-
-- Windows
-- .NET 8 SDK
+A Windows Forms application for managing classroom equipment, students, borrowing, and returns. This progress version runs locally with the .NET 8 Windows Desktop runtime and stores records in a JSON file.
 
 ## Build and run
+
+On Windows with the .NET 8 SDK or a compatible newer SDK, run these commands from the folder containing `EquipmentProj.csproj`.
 
 ```powershell
 dotnet build EquipmentProj.csproj
 dotnet run --project EquipmentProj.csproj
+```
+
+## Using the workspace
+
+1. On first launch, create the administrator account, then sign in. Use that same account after logging out or restarting.
+2. Open **Equipment** or **Students** to add, edit, search, or delete records. **Handling Notes** shows instructions for the selected equipment category.
+3. Under **Borrow Item**, select a student, enter a requisition number and deadline, and add one or more available items. **Save Borrowing** records all selected items together.
+4. Under **Return Item**, select a loan and confirm its return. Each item can be returned separately.
+5. **Dashboard** shows availability, outstanding loans, and overdue items. **Borrowing History** includes active and returned items and supports search. Records referenced by history are protected from deletion.
+
+Initial records include four equipment items, three students and two example requisitions prefixed with `SAMPLE-`. Changes are saved under `%LOCALAPPDATA%\ClassroomEquipmentProgress\records.json` for the current Windows user. One running instance can edit this file at a time. The administrator password is stored as a salted hash.
+
+## Smoke test
+
+```powershell
 dotnet run --project EquipmentProj.csproj -- --smoke-test
 ```
 
-## Project organization
-
-- `Program.cs` — application entry point and smoke checks
-- `LoginForm.cs` — application entry screen
-- `MainForm.cs`, `MainForm.Pages.cs`, `MainForm.Borrow.cs` — primary interface
-- `Equipment.cs` — equipment types and handling behavior
-- `Student.cs` — student details
-- `DemoStore.cs` — in-memory lists and example records
-- `Ui.cs` — shared Windows Forms controls and helpers
+The test uses a temporary folder. It checks account setup and login, catalog changes, multi-item borrowing, partial returns, dashboard counts, history protection, and recovery of saved records after reopening.
 
 ## Team
 
-Renneyx Remedios — integration and administration
-
-Clark Vincent Chicote — equipment management and OOP
-
-Philip Sotto — student management and borrowing interface
+- Renneyx Remedios — integration and administration
+- Clark Vincent Chicote — equipment management and OOP
+- Philip Sotto — student management and borrowing interface
