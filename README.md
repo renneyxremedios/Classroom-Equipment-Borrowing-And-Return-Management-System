@@ -1,6 +1,6 @@
 # Classroom Equipment Borrowing and Return Management System
 
-A Windows Forms application for managing classroom equipment, students, borrowing, and returns. This progress version runs locally with the .NET 8 Windows Desktop runtime and stores records in a JSON file.
+A Windows Forms application for managing classroom equipment, students, borrowing, and returns. It uses .NET 8 and a local SQLite database. No database server or database password is required.
 
 ## Build and run
 
@@ -19,7 +19,13 @@ dotnet run --project EquipmentProj.csproj
 4. Under **Return Item**, select a loan and confirm its return. Each item can be returned separately.
 5. **Dashboard** shows availability, outstanding loans, and overdue items. **Borrowing History** includes active and returned items and supports search. Records referenced by history are protected from deletion.
 
-Initial records include four equipment items, three students and two example requisitions prefixed with `SAMPLE-`. Changes are saved under `%LOCALAPPDATA%\ClassroomEquipmentProgress\records.json` for the current Windows user. One running instance can edit this file at a time. The administrator password is stored as a salted hash.
+## Database and upgrades
+
+The first build restores Microsoft.Data.Sqlite from NuGet. The app embeds `Database/schema.sql` and creates `%LOCALAPPDATA%\ClassroomEquipmentProgress\equipment.db` for the current Windows user. A fresh installation includes four equipment items, three students and two example requisitions prefixed with `SAMPLE-`. One instance can edit the database at a time.
+
+If the previous version's `records.json` exists in that folder, the app imports it once instead of adding sample data. Close the old version first. The original file stays unchanged as a backup. Continue using your existing administrator credentials. New changes are written only to SQLite. Keep both files private.
+
+The forms use `IEquipmentStore`. Its SQLite implementation stores salted PBKDF2 credentials in `Admins` and links `Students` and `Equipment` through `Loans` and `LoanItems`. Each checkout runs in a transaction. The database allows only one open loan per item. Return times belong to individual items so a requisition can be partially returned.
 
 ## Smoke test
 
@@ -27,7 +33,7 @@ Initial records include four equipment items, three students and two example req
 dotnet run --project EquipmentProj.csproj -- --smoke-test
 ```
 
-The test uses a temporary folder. It checks account setup and login, catalog changes, multi-item borrowing, partial returns, dashboard counts, history protection, and recovery of saved records after reopening.
+The test uses temporary databases. It checks account setup and login, catalog changes, multi-item borrowing, duplicate checkout rejection, rollback, partial returns, dashboard counts, history protection, foreign keys, persistence after reopening and one-time import from JSON.
 
 ## Team
 

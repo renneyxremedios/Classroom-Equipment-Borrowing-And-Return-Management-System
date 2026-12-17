@@ -31,15 +31,4 @@ internal sealed record LocalRecords(ItemRecord[] Items, Student[] Students, Loan
         return JsonSerializer.Deserialize<LocalRecords>(input)
             ?? throw new InvalidDataException("The records file is empty.");
     }
-
-    public void Write(string path)
-    {
-        string pending = path + ".tmp";
-        using (var output = File.Create(pending))
-        {
-            JsonSerializer.Serialize(output, this);
-            output.Flush(flushToDisk: true);
-        }
-        File.Move(pending, path, overwrite: true);
-    }
 }

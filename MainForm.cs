@@ -5,7 +5,7 @@ namespace EquipmentProgress;
 
 public sealed partial class MainForm : Form
 {
-    private readonly DemoStore db;
+    private readonly IEquipmentStore db;
     private readonly Administrator account;
     private readonly TabControl tabs = new() { Dock = DockStyle.Fill };
     private readonly Label status = new() { Text = "Records saved on this computer", Dock = DockStyle.Fill, ForeColor = Ui.Gray };
@@ -40,7 +40,7 @@ public sealed partial class MainForm : Form
 
     public bool LoggedOut { get; private set; }
 
-    public MainForm(DemoStore database, Administrator signedIn)
+    public MainForm(IEquipmentStore database, Administrator signedIn)
     {
         db = database;
         account = signedIn;

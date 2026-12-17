@@ -4,7 +4,7 @@ namespace EquipmentProgress;
 
 public sealed class LoginForm : Form
 {
-    private readonly DemoStore db;
+    private readonly IEquipmentStore db;
     private readonly bool initialSetup;
     public Administrator? SignedIn { get; private set; }
     // Account fields share the same input styles as the other forms.
@@ -13,7 +13,7 @@ public sealed class LoginForm : Form
     private readonly TextBox password = Ui.Text();
     private readonly TextBox confirmation = Ui.Text();
 
-    public LoginForm(DemoStore database)
+    public LoginForm(IEquipmentStore database)
     {
         db = database;
         initialSetup = db.NeedsAdmin;

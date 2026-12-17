@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+
 namespace EquipmentProgress;
 
 internal static class Program
@@ -16,7 +19,7 @@ internal static class Program
             "ClassroomEquipmentProgress");
         try
         {
-            using var store = new DemoStore(directory);
+            using IEquipmentStore store = new SqliteEquipmentStore(directory);
             while (true)
             {
                 using var login = new LoginForm(store);
@@ -50,15 +53,59 @@ internal static class SmokeTest
         throw new Exception($"Expected {typeof(T).Name}.");
     }
 
+    private static void CheckLegacyImport(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var (salt, hash) = Passwords.Create("old-password");
+        var legacy = LocalRecords.Initial() with
+        {
+            Admin = new AdminRecord(new Administrator(1, "original", "Original User"), salt, hash)
+        };
+        var path = Path.Combine(directory, "records.json");
+        string json = JsonSerializer.Serialize(legacy);
+        File.WriteAllText(path, json);
+        using (var imported = new SqliteEquipmentStore(directory))
+        {
+            var admin = imported.Login("original", "old-password");
+            Check(admin != null, "Legacy credentials did not migrate.");
+            Check(imported.Loans().Rows.Count == 2 && imported.Summary().Borrowed == 1, "Legacy loans missing.");
+            imported.Return(1, admin!.Id);
+        }
+        using var reopened = new SqliteEquipmentStore(directory);
+        Check(reopened.Summary().Borrowed == 0, "Legacy data was imported twice.");
+        Check(File.ReadAllText(path) == json, "The original JSON backup changed.");
+    }
+
+    private static void CheckDatabase(string directory)
+    {
+        var options = new SqliteConnectionStringBuilder
+        {
+            DataSource = Path.Combine(directory, "equipment.db"),
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+            ForeignKeys = true
+        };
+        using var connection = new SqliteConnection(options.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA foreign_key_check";
+        Check(command.ExecuteScalar() == null, "Broken database relationship.");
+        command.CommandText = "SELECT COUNT(*) FROM Loans WHERE Requisition = 'TEST'";
+        Check(Convert.ToInt64(command.ExecuteScalar()) == 1, "Expected one header after rollback and multi-item checkout.");
+        command.CommandText = "SELECT COUNT(*) FROM LoanItems";
+        Check(Convert.ToInt64(command.ExecuteScalar()) == 4, "Unexpected number of loan items.");
+        Check(!File.Exists(Path.Combine(directory, "records.json")), "A new installation wrote JSON.");
+    }
+
     public static void Run()
     {
         string directory = Directory.CreateTempSubdirectory("equipment-smoke-").FullName;
         try
         {
             long loanId;
-            using (var store = new DemoStore(directory))
+            using (var store = new SqliteEquipmentStore(directory))
             {
-                ExpectFailure<IOException>(() => { using var other = new DemoStore(directory); });
+                ExpectFailure<IOException>(() => { using var other = new SqliteEquipmentStore(directory); });
                 Check(store.NeedsAdmin, "First launch should require setup.");
                 ExpectFailure<ArgumentException>(() => store.CreateAdmin("a", "Test User", "short"));
                 store.CreateAdmin("operator", "Test User", "test-password");
@@ -80,6 +127,7 @@ internal static class SmokeTest
                 DateTime start = DateTime.Now.AddHours(-2);
                 DateTime due = start.AddHours(1);
                 ExpectFailure<ArgumentException>(() => store.Borrow("TEST", student.Id, start, start, [item.Id], admin));
+                ExpectFailure<InvalidOperationException>(() => store.Borrow("TEST", student.Id, start, due, [item.Id, "test-e"], admin));
                 ExpectFailure<InvalidOperationException>(() => store.Borrow("TEST", student.Id, start, due, [item.Id, "EQ-002"], admin));
                 Check(store.Summary() == before, "A rejected requisition changed inventory.");
                 store.Borrow("TEST", student.Id, start, due, [item.Id, "EQ-001"], admin);
@@ -92,10 +140,15 @@ internal static class SmokeTest
                 loanId = Convert.ToInt64(row["LoanID"]);
             }
 
-            using (var reopened = new DemoStore(directory))
+            CheckDatabase(directory);
+            using (var reopened = new SqliteEquipmentStore(directory))
             {
                 Check(!reopened.NeedsAdmin, "Administrator was lost after reopening.");
                 int admin = reopened.Login("operator", "test-password")!.Id;
+                Check(reopened.Equipment().Select("ID = 'TEST-E' AND Status = 'Borrowed'").Length == 1,
+                    "Borrowed equipment status is incorrect.");
+                ExpectFailure<InvalidOperationException>(() => reopened.Borrow("AGAIN", "TEST-S", DateTime.Now,
+                    DateTime.Now.AddHours(1), ["test-e"], admin));
                 reopened.Return(loanId, admin);
                 ExpectFailure<InvalidOperationException>(() => reopened.Return(loanId, admin));
                 ExpectFailure<InvalidOperationException>(() => reopened.DeleteStudent("TEST-S"));
@@ -107,12 +160,13 @@ internal static class SmokeTest
                 reopened.DeleteEquipment("TEMP");
             }
 
-            using var final = new DemoStore(directory);
+            using var final = new SqliteEquipmentStore(directory);
             Check(final.Loans().Select("Requisition = 'TEST' AND Status = 'RETURNED'").Length == 1, "Return history was lost.");
             Check(final.AvailableEquipment().Select("ID = 'TEST-E'").Length == 1, "Returned item unavailable.");
             Check(final.Equipment().Select("ID = 'TEMP'").Length == 0 && final.Students().Select("ID = 'TEMP'").Length == 0,
                 "Deleted records reappeared.");
-            Console.WriteLine("PASS: administrator setup and login, equipment and student CRUD, multi-item borrowing, returns, dashboard, history and local persistence.");
+            CheckLegacyImport(Path.Combine(directory, "legacy"));
+            Console.WriteLine("PASS: login, catalog, borrowing, rollback, returns, dashboard, history, SQLite persistence and JSON import.");
         }
         finally
         {
