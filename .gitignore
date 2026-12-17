@@ -6,3 +6,10 @@ obj/
 !.env.example
 *.user
 *.suo
+*.zip
+*.db
+*.db-*
+records.json
+records.json.*
+dbconfig.txt
+appsettings.local.json
